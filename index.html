@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hot Take or Fake?</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --col1: #FF6B35;
+    --col2: #4ECDC4;
+    --col3: #FFE66D;
+    --col4: #A78BFA;
+    --col5: #F87171;
+    --bg: #0D0D0F;
+    --surface: #1A1A1F;
+    --surface2: #252530;
+    --text: #F0EDE8;
+    --muted: #888;
+    --radius: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Subtle scanline texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 20px 40px;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 88px);
+    letter-spacing: 4px;
+    line-height: 1;
+    background: linear-gradient(135deg, #FF6B35 0%, #FFE66D 40%, #4ECDC4 80%, #A78BFA 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(255,107,53,0.4));
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .ctrl-btn:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  .ctrl-btn.active {
+    background: rgba(255,230,109,0.15);
+    border-color: var(--col3);
+    color: var(--col3);
+  }
+
+  .ctrl-btn.danger {
+    background: rgba(255,107,53,0.1);
+    border-color: var(--col1);
+    color: var(--col1);
+  }
+
+  /* GRID */
+  .grid-wrapper {
+    overflow: hidden;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  /* CATEGORY HEADERS */
+  .cat-header {
+    padding: 10px 8px;
+    border-radius: var(--radius);
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 2.2vw, 22px);
+    letter-spacing: 1.5px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .cat-0 { background: rgba(255,107,53,0.15); color: var(--col1); border-color: rgba(255,107,53,0.3); }
+  .cat-1 { background: rgba(78,205,196,0.15); color: var(--col2); border-color: rgba(78,205,196,0.3); }
+  .cat-2 { background: rgba(255,230,109,0.15); color: var(--col3); border-color: rgba(255,230,109,0.3); }
+  .cat-3 { background: rgba(167,139,250,0.15); color: var(--col4); border-color: rgba(167,139,250,0.3); }
+  .cat-4 { background: rgba(248,113,113,0.15); color: var(--col5); border-color: rgba(248,113,113,0.3); }
+
+  /* TILES */
+  .tile-wrap {
+    perspective: 800px;
+  }
+
+  .tile {
+    position: relative;
+    min-height: 100px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    transform-style: preserve-3d;
+  }
+
+  .tile:hover:not(.state-audience):not(.state-speaker):not(.state-done) {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+
+  .tile-inner {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 12px 10px;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    transition: background 0.3s, border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Category left-border accent */
+  .tile[data-col="0"] .tile-inner { border-left: 3px solid var(--col1); }
+  .tile[data-col="1"] .tile-inner { border-left: 3px solid var(--col2); }
+  .tile[data-col="2"] .tile-inner { border-left: 3px solid var(--col3); }
+  .tile[data-col="3"] .tile-inner { border-left: 3px solid var(--col4); }
+  .tile[data-col="4"] .tile-inner { border-left: 3px solid var(--col5); }
+
+  .tile-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: inherit;
+  }
+
+  .tile:hover:not(.state-audience):not(.state-speaker):not(.state-done) .tile-inner::before {
+    opacity: 1;
+    background: rgba(255,255,255,0.03);
+  }
+
+  .tile-text {
+    font-size: clamp(11px, 1.4vw, 14px);
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    transition: color 0.3s;
+  }
+
+  .tile-question-mark {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  .tile-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 5px;
+    border-radius: 4px;
+    opacity: 0.8;
+  }
+
+  /* States */
+  .tile.state-audience .tile-inner {
+    background: rgba(34, 197, 94, 0.15);
+    border-color: rgba(34, 197, 94, 0.5);
+    border-left-color: #22C55E;
+  }
+  .tile.state-audience .tile-text { color: #86EFAC; }
+  .tile.state-audience .tile-badge { background: rgba(34,197,94,0.3); color: #86EFAC; }
+
+  .tile.state-speaker .tile-inner {
+    background: rgba(251, 146, 60, 0.15);
+    border-color: rgba(251, 146, 60, 0.5);
+    border-left-color: #FB923C;
+  }
+  .tile.state-speaker .tile-text { color: #FED7AA; }
+  .tile.state-speaker .tile-badge { background: rgba(251,146,60,0.3); color: #FED7AA; }
+
+  .tile.state-done .tile-inner {
+    background: rgba(100, 100, 110, 0.15);
+    border-color: rgba(100,100,110,0.3);
+    border-left-color: #52525B;
+    opacity: 0.55;
+  }
+  .tile.state-done .tile-text { color: #888; }
+  .tile.state-done .tile-badge { background: rgba(100,100,110,0.3); color: #888; }
+
+  /* Row 4 hidden */
+  .row4-row {
+    display: contents;
+  }
+  .row4-row.hidden-row {
+    display: none;
+  }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 680px;
+    width: 90%;
+    position: relative;
+    transform: scale(0.92);
+    transition: transform 0.25s;
+  }
+
+  .modal-overlay.visible .modal {
+    transform: scale(1);
+  }
+
+  .modal-category {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.7;
+  }
+
+  .modal-question {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    line-height: 1.15;
+    letter-spacing: 1px;
+    color: var(--text);
+    margin-bottom: 36px;
+  }
+
+  .modal-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin-bottom: 28px;
+  }
+
+  .modal-prompt {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  .modal-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .vote-btn {
+    padding: 18px 12px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid;
+    transition: all 0.18s;
+    letter-spacing: 0.5px;
+  }
+
+  .vote-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+  }
+
+  .vote-btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .btn-audience {
+    background: rgba(34,197,94,0.15);
+    border-color: #22C55E;
+    color: #86EFAC;
+  }
+
+  .btn-speaker {
+    background: rgba(251,146,60,0.15);
+    border-color: #FB923C;
+    color: #FED7AA;
+  }
+
+  .btn-done {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(100,100,110,0.2);
+    border: 1px solid rgba(100,100,110,0.4);
+    color: #888;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-done:hover {
+    background: rgba(100,100,110,0.35);
+    color: var(--text);
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+
+  .close-btn:hover {
+    background: rgba(255,255,255,0.12);
+    color: var(--text);
+  }
+
+  /* Score bar */
+  .scorebar {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .score-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .dot-audience { background: #22C55E; }
+  .dot-speaker { background: #FB923C; }
+  .dot-done { background: #52525B; }
+
+  /* Flip animation */
+  @keyframes tileFlip {
+    0% { transform: rotateY(0deg); }
+    50% { transform: rotateY(90deg); }
+    100% { transform: rotateY(0deg); }
+  }
+
+  .tile.flipping {
+    animation: tileFlip 0.35s ease;
+  }
+
+  /* SCOREBOARD RESET */
+  .reset-area {
+    text-align: center;
+    margin-top: 28px;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #555;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .reset-btn:hover {
+    border-color: rgba(255,80,80,0.4);
+    color: #F87171;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <div class="header">
+    <div class="title">Hot Take or Fake?</div>
+    <div class="subtitle">Toastmasters Table Topics · The Bluff Game</div>
+  </div>
+
+  <div class="scorebar">
+    <div class="score-pill"><div class="score-dot dot-audience"></div><span>Audience: <strong id="scoreAudience">0</strong></span></div>
+    <div class="score-pill"><div class="score-dot dot-speaker"></div><span>Speakers: <strong id="scoreSpeaker">0</strong></span></div>
+    <div class="score-pill"><div class="score-dot dot-done"></div><span>Skipped: <strong id="scoreDone">0</strong></span></div>
+  </div>
+
+  <div style="height: 20px;"></div>
+
+  <div class="grid-wrapper">
+    <div class="grid" id="mainGrid"></div>
+  </div>
+
+  <div class="reset-area">
+    <button class="reset-btn" onclick="resetAll()">↺ Reset All Tiles</button>
+    <button class="reset-btn" id="toggleRow3Btn" onclick="toggleHiddenRows()">👁 Show Questions (Rows 3–4)</button>
+    <button class="reset-btn" id="showRow4Btn" onclick="revealRow4()">＋ Unlock Bonus Round</button>
+  </div>
+
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal('done')">✕</button>
+    <div class="modal-category" id="modalCategory"></div>
+    <div class="modal-question" id="modalQuestion"></div>
+    <div class="modal-divider"></div>
+    <div class="modal-prompt">Speaker delivers their 2-minute hot take — then vote:</div>
+    <div class="modal-buttons">
+      <button class="vote-btn btn-audience" onclick="vote('audience')">
+        ✅ We Got It!<br><span style="font-size:11px;font-weight:400;opacity:0.7;">Audience wins</span>
+      </button>
+      <button class="vote-btn btn-speaker" onclick="vote('speaker')">
+        🎭 Fooled Us!<br><span style="font-size:11px;font-weight:400;opacity:0.7;">Speaker wins</span>
+      </button>
+    </div>
+    <button class="btn-done" onclick="closeModal('done')">Skip / No Vote</button>
+  </div>
+</div>
+
+<script>
+const categories = [
+  { name: "🍕 Food & Drinks", col: 0 },
+  { name: "💼 Work Life", col: 1 },
+  { name: "🗣 Social Skills", col: 2 },
+  { name: "📱 Tech & Modern", col: 3 },
+  { name: "✨ Lifestyle", col: 4 }
+];
+
+const questions = [
+  // Row 1 (index 0–4)
+  { q: "Breakfast is the most overrated meal", cat: 0, row: 1 },
+  { q: "Multitasking is a myth — nobody is actually good at it", cat: 1, row: 1 },
+  { q: "Texting is terrible — just call people", cat: 2, row: 1 },
+  { q: "Social media improved how we stay in touch", cat: 3, row: 1 },
+  { q: "Cold weather beats hot weather", cat: 4, row: 1 },
+  // Row 2 (index 5–9)
+  { q: "Cooking at home isn't worth it — takeout wins", cat: 0, row: 2 },
+  { q: "Office beats working from home", cat: 1, row: 2 },
+  { q: "Never lend money to friends", cat: 2, row: 2 },
+  { q: "Cash is better — we should go back to it", cat: 3, row: 2 },
+  { q: "Reclining your airplane seat is perfectly fine", cat: 4, row: 2 },
+  // Row 3 (index 10–14) — hidden by default
+  { q: "Coffee is overrated — it's just a habit", cat: 0, row: 3 },
+  { q: "Meetings are the most productive part of work", cat: 1, row: 3 },
+  { q: "Small talk is actually a valuable skill", cat: 2, row: 3 },
+  { q: "People were happier before smartphones", cat: 3, row: 3 },
+  { q: "Cats are better than dogs", cat: 4, row: 3 },
+  // Row 4 (index 15–19) — hidden AND collapsed
+  { q: "Pineapple belongs on pizza", cat: 0, row: 4 },
+  { q: "Early risers (5am) aren't more productive — just tired", cat: 1, row: 4 },
+  { q: "Being early is just as rude as being late", cat: 2, row: 4 },
+  { q: "AI will make life easier, not take jobs", cat: 3, row: 4 },
+  { q: "Sequels are always worse than the original", cat: 4, row: 4 }
+];
+
+let states = questions.map(() => 'available'); // 'available','audience','speaker','done'
+let hiddenRowsVisible = false;
+let row4Revealed = false;
+let activeTile = null;
+
+const scores = { audience: 0, speaker: 0, done: 0 };
+
+function buildGrid() {
+  const grid = document.getElementById('mainGrid');
+  grid.innerHTML = '';
+
+  // Category headers
+  categories.forEach((cat, i) => {
+    const el = document.createElement('div');
+    el.className = `cat-header cat-${i}`;
+    el.textContent = cat.name;
+    grid.appendChild(el);
+  });
+
+  // Rows 1 & 2
+  questions.filter(q => q.row <= 2).forEach((q, localIdx) => {
+    const globalIdx = questions.indexOf(q);
+    grid.appendChild(makeTile(globalIdx));
+  });
+
+  // Row 3
+  const row3 = document.createElement('div');
+  row3.className = 'row4-row';
+  row3.id = 'row3Group';
+  questions.filter(q => q.row === 3).forEach(q => {
+    const globalIdx = questions.indexOf(q);
+    row3.appendChild(makeTile(globalIdx));
+  });
+  grid.appendChild(row3);
+
+  // Row 4
+  const row4 = document.createElement('div');
+  row4.className = 'row4-row hidden-row';
+  row4.id = 'row4Group';
+  questions.filter(q => q.row === 4).forEach(q => {
+    const globalIdx = questions.indexOf(q);
+    row4.appendChild(makeTile(globalIdx));
+  });
+  grid.appendChild(row4);
+
+  // Fix display so row groups act as grid contents
+  document.getElementById('row3Group').style.display = 'contents';
+  document.getElementById('row4Group').style.display = row4Revealed ? 'contents' : 'none';
+}
+
+function makeTile(idx) {
+  const q = questions[idx];
+  const state = states[idx];
+
+  const wrap = document.createElement('div');
+  wrap.className = 'tile-wrap';
+
+  const tile = document.createElement('div');
+  tile.className = `tile state-${state}`;
+  tile.dataset.idx = idx;
+  tile.dataset.col = q.cat;
+  tile.onclick = () => openTile(idx);
+
+  const inner = document.createElement('div');
+  inner.className = 'tile-inner';
+
+  const showText = q.row <= 2 || hiddenRowsVisible;
+
+  if (showText) {
+    const txt = document.createElement('div');
+    txt.className = 'tile-text';
+    txt.textContent = q.q;
+    inner.appendChild(txt);
+  } else {
+    const qm = document.createElement('div');
+    qm.className = 'tile-question-mark';
+    qm.textContent = '?';
+    inner.appendChild(qm);
+  }
+
+  // Badge
+  if (state !== 'available') {
+    const badge = document.createElement('div');
+    badge.className = 'tile-badge';
+    badge.textContent = state === 'audience' ? 'Audience ✓' : state === 'speaker' ? 'Speaker ✓' : 'Skipped';
+    inner.appendChild(badge);
+  }
+
+  tile.appendChild(inner);
+  wrap.appendChild(tile);
+  return wrap;
+}
+
+function getTileEl(idx) {
+  return document.querySelector(`.tile[data-idx="${idx}"]`);
+}
+
+function openTile(idx) {
+  activeTile = idx;
+  const q = questions[idx];
+  document.getElementById('modalCategory').textContent = categories[q.cat].name;
+  document.getElementById('modalCategory').style.color = ['var(--col1)','var(--col2)','var(--col3)','var(--col4)','var(--col5)'][q.cat];
+  document.getElementById('modalQuestion').textContent = q.q;
+
+  // Flip animation
+  const tile = getTileEl(idx);
+  if (tile) {
+    tile.classList.add('flipping');
+    setTimeout(() => tile.classList.remove('flipping'), 400);
+  }
+
+  document.getElementById('modalOverlay').classList.add('visible');
+}
+
+function closeModal(result) {
+  document.getElementById('modalOverlay').classList.remove('visible');
+  if (activeTile !== null && result) {
+    applyState(activeTile, result);
+    activeTile = null;
+  }
+}
+
+function vote(type) {
+  closeModal(type);
+}
+
+function applyState(idx, newState) {
+  const prev = states[idx];
+  if (prev !== 'available' && prev !== newState) {
+    // Reverse old score
+    if (prev !== 'available') adjustScore(prev, -1);
+  } else if (prev === 'available') {
+    // nothing to undo
+  }
+
+  if (newState !== 'available') adjustScore(newState, 1);
+  states[idx] = newState;
+  refreshTile(idx);
+  updateScores();
+}
+
+function adjustScore(state, delta) {
+  if (state === 'audience') scores.audience += delta;
+  else if (state === 'speaker') scores.speaker += delta;
+  else if (state === 'done') scores.done += delta;
+}
+
+function updateScores() {
+  document.getElementById('scoreAudience').textContent = scores.audience;
+  document.getElementById('scoreSpeaker').textContent = scores.speaker;
+  document.getElementById('scoreDone').textContent = scores.done;
+}
+
+function refreshTile(idx) {
+  const tile = getTileEl(idx);
+  if (!tile) return;
+  const state = states[idx];
+  tile.className = `tile state-${state}`;
+
+  const q = questions[idx];
+  const showText = q.row <= 2 || hiddenRowsVisible || state !== 'available';
+  const inner = tile.querySelector('.tile-inner');
+  inner.innerHTML = '';
+
+  if (showText) {
+    const txt = document.createElement('div');
+    txt.className = 'tile-text';
+    txt.textContent = q.q;
+    inner.appendChild(txt);
+  } else {
+    const qm = document.createElement('div');
+    qm.className = 'tile-question-mark';
+    qm.textContent = '?';
+    inner.appendChild(qm);
+  }
+
+  if (state !== 'available') {
+    const badge = document.createElement('div');
+    badge.className = 'tile-badge';
+    badge.textContent = state === 'audience' ? 'Audience ✓' : state === 'speaker' ? 'Speaker ✓' : 'Skipped';
+    inner.appendChild(badge);
+  }
+}
+
+function toggleHiddenRows() {
+  hiddenRowsVisible = !hiddenRowsVisible;
+  const btn = document.getElementById('toggleRow3Btn');
+  btn.textContent = hiddenRowsVisible ? '🙈 Hide Questions (Rows 3–4)' : '👁 Show Questions (Rows 3–4)';
+  btn.classList.toggle('active', hiddenRowsVisible);
+
+  questions.forEach((q, idx) => {
+    if (q.row >= 3) refreshTile(idx);
+  });
+}
+
+function revealRow4() {
+  row4Revealed = !row4Revealed;
+  document.getElementById('row4Group').style.display = row4Revealed ? 'contents' : 'none';
+  const btn = document.getElementById('showRow4Btn');
+  btn.textContent = row4Revealed ? '🎲 Hide Bonus Round' : '＋ Unlock Bonus Round';
+  btn.classList.toggle('danger', row4Revealed);
+}
+
+function resetAll() {
+  if (!confirm('Reset all tiles to Available?')) return;
+  questions.forEach((_, i) => states[i] = 'available');
+  scores.audience = 0; scores.speaker = 0; scores.done = 0;
+  updateScores();
+  questions.forEach((_, i) => refreshTile(i));
+}
+
+// Close on overlay click
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('done');
+});
+
+// Keyboard ESC
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal('done');
+});
+
+buildGrid();
+</script>
+</body>
+</html>
